@@ -1,0 +1,68 @@
+name: Publish APK
+
+# Uploads a signed Android APK to the web host.
+#
+# The APK is built and signed on a workstation — the release keystore lives outside
+# the repo and deliberately never reaches CI — so it gets here as a GitHub release
+# asset rather than being built by this job. This workflow only moves it onto the
+# server, which is why it can run with the same SSH_DEPLOY_KEY the site deploy
+# already uses: the key stays inside Actions and is never exported. That is also the
+# reason this is the *only* way to publish — the host does not authorise workstation
+# keys, so scripts/publish-apk.sh only works from a machine that has been granted
+# access separately. (Repo is public; anything printed to a log is world-readable.)
+#
+#   npm run android:apk
+#   gh release create android-v<code> \
+#     android/app/build/outputs/apk/release/app-release.apk#cribbage.apk \
+#     --title "Android app v<code>" --notes "..."
+#   gh workflow run publish-apk.yml -f tag=android-v<code>
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag holding the cribbage.apk asset'
+        required: true
+        type: string
+
+concurrency:
+  group: deploy-cribbage
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK from release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.tag }}" \
+            --repo "${{ github.repository }}" \
+            --pattern 'cribbage.apk' --dir .
+          # Fail loudly rather than publishing something that isn't an APK — the site
+          # serves index.html for any unknown path, so a bad upload would download as
+          # HTML wearing an .apk name and fail to install.
+          file cribbage.apk
+          head -c2 cribbage.apk | grep -q 'PK' || { echo "not a zip/APK"; exit 1; }
+          ls -lh cribbage.apk
+
+      - uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_DEPLOY_KEY }}
+
+      - name: Upload to web host
+        env:
+          WEB_HOST: ${{ secrets.WEB_HOST }}
+        run: |
+          # downloads/ is the persistent copy: deploy.yml re-hydrates every new release
+          # dir from it, so the APK survives the rsync --delete each site deploy performs.
+          ssh -o StrictHostKeyChecking=accept-new "$WEB_HOST" \
+            "mkdir -p /srv/cribbage/downloads"
+          rsync -az -e "ssh -o StrictHostKeyChecking=accept-new" \
+            cribbage.apk "$WEB_HOST:/srv/cribbage/downloads/cribbage.apk"
+          # Also drop it into the live release so the link works immediately instead of
+          # waiting for the next push to main.
+          ssh -o StrictHostKeyChecking=accept-new "$WEB_HOST" \
+            "cp -a /srv/cribbage/downloads/cribbage.apk /srv/cribbage/current/cribbage.apk && \
+             ls -l /srv/cribbage/current/cribbage.apk"

@@ -36,9 +36,24 @@ npm run android:assets    # regenerate launcher icons from assets/
 npm run android:publish   # WEB_HOST=user@host, uploads to the web host
 ```
 
-Output lands at `android/app/build/outputs/apk/release/app-release.apk`, and
-`npm run android:publish` puts it at `/cribbage.apk` with install instructions at
-`/download.html`.
+Output lands at `android/app/build/outputs/apk/release/app-release.apk`, and it is served
+at `/cribbage.apk` with install instructions at `/download.html`.
+
+**Publishing goes through CI**, because the web host authorises the `SSH_DEPLOY_KEY` held
+in GitHub Actions rather than workstation keys. The APK is still built and signed locally —
+the release keystore deliberately never reaches CI — and travels as a release asset:
+
+```bash
+CODE=$(git rev-list --count HEAD)
+npm run android:apk
+gh release create "android-v$CODE" \
+  android/app/build/outputs/apk/release/app-release.apk#cribbage.apk \
+  --title "Android app v$CODE" --notes "..."
+gh workflow run publish-apk.yml -f tag="android-v$CODE"
+```
+
+`npm run android:publish` does the same upload directly over SSH, for a machine that has
+been granted host access separately.
 
 Requires a JDK (21) and the Android SDK; `android/local.properties` points at the SDK path and
 is not committed.

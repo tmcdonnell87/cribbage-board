@@ -110,7 +110,8 @@ Capacitor or plugin bump, anything under `android/`) needs a new APK and a reins
 - `npm run android:debug` — unsigned debug APK.
 - `npm run android:apk` — **signed** release APK, versioned from git.
 - `npm run android:assets` — regenerate launcher icons and splashes from `assets/`.
-- `npm run android:publish` — `WEB_HOST=user@host`, uploads the signed APK to the OCI host.
+- `npm run android:publish` — `WEB_HOST=user@host`, uploads the signed APK over SSH. Only
+  works from a machine with direct host access; see "Publishing the APK" below.
 - `npm run android:open` — open the project in Android Studio.
 
 Toolchain on the dev box (exported from `~/.bashrc`; a non-interactive shell must set them
@@ -121,6 +122,27 @@ PWA icons come from `public/peg-icon.svg` via
 `npx @vite-pwa/assets-generator --preset minimal-2023 public/peg-icon.svg`. Android launcher
 art is separate: `node scripts/gen-android-icons.mjs && npm run android:assets`. Regenerate
 both if the source SVG changes.
+
+### Publishing the APK
+
+**It goes through CI, not over SSH from here.** The web host authorises the
+`SSH_DEPLOY_KEY` secret held in GitHub Actions; it does *not* authorise workstation keys
+(verified: this box's `~/.ssh/id_ed25519` authenticates fine on `klaus-oci` and is refused
+by the web host). But the release keystore must never reach CI either — so the APK is built
+and signed locally and travels to the workflow as a **GitHub release asset**:
+
+```bash
+CODE=$(git rev-list --count HEAD)
+npm run android:apk
+gh release create "android-v$CODE" \
+  android/app/build/outputs/apk/release/app-release.apk#cribbage.apk \
+  --title "Android app v$CODE" --notes "..."
+gh workflow run publish-apk.yml -f tag="android-v$CODE"
+```
+
+`workflow_dispatch` only sees workflow files on the **default branch**, so
+`publish-apk.yml` must be merged to `main` before the last line will work. Same pattern as
+`~/backgammon`, which is where it came from.
 
 **Signing.** Release builds are signed with a key outside the repo, described by
 `~/.secrets/cribbage-android/keystore.properties`. If that file is missing, release builds

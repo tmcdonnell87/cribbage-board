@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 #
-# Publishes the signed release APK to the OCI web host.
+# Publishes the signed release APK to the OCI web host, from a machine that already
+# has SSH access to it.
+#
+# NOTE: that is usually NOT this one. The web host authorises the SSH_DEPLOY_KEY held
+# in GitHub Actions, not workstation keys, so the normal path is
+# .github/workflows/publish-apk.yml — build and sign here, attach the APK to a GitHub
+# release, then dispatch that workflow. See its header. This script stays for the case
+# where a machine has been granted host access directly.
 #
 #   npm run android:apk                       # build + sign (needs ~/.secrets/cribbage-android)
 #   WEB_HOST=user@host npm run android:publish
