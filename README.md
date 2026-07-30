@@ -8,12 +8,52 @@ serpentine board.
 - **Game length:** 60 (once around) or 120 (twice around)
 - **Win modes:** First across, or Finish the hand (house rule)
 
-## Status
+Taps in quick succession count as one pegging move, so `+5` then `+1` is a single +6 that
+one Undo takes back — and the trailing peg shows the whole move. The screen stays awake
+while a game is in progress, and your game survives closing the app.
 
-Greenfield — not yet scaffolded. Build tooling, `dev`/`build`/`test` commands, and PWA
-packaging are still to be set up.
+## Run
 
-## Stack (planned)
+```bash
+npm install
+npm run dev        # dev server
+npm run build      # web PWA -> dist/
+npm run preview    # serve the build (verify offline / installable)
+npm run typecheck
+```
 
-React + Vite, with a service worker and web manifest for offline/installable PWA. The board
-is drawn as SVG; the rest is flexbox/grid.
+## Android app
+
+The same web bundle ships as a native APK via Capacitor. Everything is packaged in, including
+the fonts, so the app is fully offline from first launch and makes no network requests at all.
+It's portrait-locked on phones.
+
+```bash
+npm run android:sync      # native build -> dist-native/, then cap sync
+npm run android:debug     # unsigned debug APK
+npm run android:apk       # signed release APK (versioned from git)
+npm run android:assets    # regenerate launcher icons from assets/
+npm run android:publish   # WEB_HOST=user@host, uploads to the web host
+```
+
+Output lands at `android/app/build/outputs/apk/release/app-release.apk`, and
+`npm run android:publish` puts it at `/cribbage.apk` with install instructions at
+`/download.html`.
+
+Requires a JDK (21) and the Android SDK; `android/local.properties` points at the SDK path and
+is not committed.
+
+**Signing.** Release builds are signed with a key outside the repo, described by
+`~/.secrets/cribbage-android/keystore.properties`. If that file is missing, release builds
+still succeed but come out unsigned (and won't install). **Back this keystore up.** Android
+identifies an app by its signature — losing the key means no future build can install over an
+existing one, and users would have to uninstall first, losing their saved game.
+
+Launcher art lives in `assets/`, regenerated from the board artwork by
+`node scripts/gen-android-icons.mjs`.
+
+## Stack
+
+React + Vite + TypeScript. `vite-plugin-pwa` for the service worker and manifest on the web;
+Capacitor 8 for Android. The board is drawn as SVG; the rest is flexbox/grid. State is a single
+reducer persisted to `localStorage`.

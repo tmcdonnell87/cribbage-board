@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#6f4b30" />
+    <meta
+      name="description"
+      content="Download the Virtual Cribbage Board for Android: a manual cribbage scoring counter that works fully offline."
+    />
+    <title>Cribbage for Android</title>
+    <link rel="icon" type="image/svg+xml" href="/peg-icon.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem calc(3rem + env(safe-area-inset-bottom));
+        background: #f4ede0;
+        color: #2a2521;
+        font:
+          16px/1.6 'Space Grotesk',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        display: flex;
+        justify-content: center;
+      }
+      main {
+        width: 100%;
+        max-width: 34rem;
+      }
+      .icon {
+        width: 88px;
+        height: 88px;
+        border-radius: 20px;
+        display: block;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 1rem 0 0.25rem;
+        letter-spacing: -0.02em;
+      }
+      .tagline {
+        color: #6b6258;
+        margin: 0 0 1.75rem;
+      }
+      .cta {
+        display: inline-block;
+        background: #6f4b30;
+        color: #f4ede0;
+        font-weight: 700;
+        text-decoration: none;
+        padding: 0.85rem 1.6rem;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(40, 20, 0, 0.12);
+      }
+      .cta:active {
+        transform: translateY(1px);
+      }
+      .meta {
+        color: #8a8076;
+        font-size: 0.85rem;
+        margin: 0.6rem 0 0;
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 2.25rem 0 0.5rem;
+      }
+      ol,
+      ul {
+        padding-left: 1.25rem;
+        margin: 0.5rem 0;
+      }
+      li {
+        margin: 0.4rem 0;
+      }
+      .note {
+        border-left: 3px solid #e2dccf;
+        padding: 0.1rem 0 0.1rem 0.9rem;
+        margin: 1rem 0;
+        color: #6b6258;
+        font-size: 0.92rem;
+      }
+      footer {
+        margin-top: 2.5rem;
+        font-size: 0.9rem;
+        color: #6b6258;
+      }
+      a {
+        color: #8a571c;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="icon" src="/pwa-192x192.png" alt="" />
+      <h1>Cribbage for Android</h1>
+      <p class="tagline">
+        A cribbage board you peg by hand — no cards, no dealing, just the scoring. Works
+        completely offline.
+      </p>
+
+      <p><a class="cta" href="/cribbage.apk" download>Download the APK</a></p>
+      <p class="meta">About 4&nbsp;MB · Android 7.0 or newer</p>
+
+      <h2>Installing it</h2>
+      <p>
+        This app is distributed directly rather than through the Play Store, so Android asks
+        for a one-time confirmation before it will install it. That prompt is routine for a
+        direct download — here is exactly what to expect:
+      </p>
+      <ol>
+        <li>
+          Tap <strong>Download the APK</strong> above. Chrome will ask whether to keep the
+          file; choose to keep it.
+        </li>
+        <li>
+          Open the downloaded file, from the notification or from
+          <strong>Files → Downloads</strong>.
+        </li>
+        <li>
+          Android will say the browser isn't allowed to install unknown apps. Tap
+          <strong>Settings</strong>, turn on <strong>Allow from this source</strong>, then go
+          back.
+        </li>
+        <li>Tap <strong>Install</strong>, then <strong>Open</strong>.</li>
+      </ol>
+
+      <div class="note">
+        Updating later? Just download and install again — it replaces the old version in
+        place and your game in progress is kept. Don't uninstall first: that clears the saved
+        game.
+      </div>
+
+      <h2>What it does</h2>
+      <ul>
+        <li>2 or 3 players, 60 (once around) or 120 (twice around)</li>
+        <li>Both win modes: first across, or finish the hand</li>
+        <li>
+          Taps in quick succession count as one move, so <em>+5</em> then <em>+1</em> is a
+          single +6 that one Undo takes back
+        </li>
+        <li>The screen stays awake while a game is in progress</li>
+        <li>Your game survives closing the app</li>
+      </ul>
+
+      <footer>
+        Prefer the browser? The <a href="/">web version</a> is the same app and can be
+        installed to your home screen.
+      </footer>
+    </main>
+  </body>
+</html>

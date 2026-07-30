@@ -15,10 +15,16 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          # @capacitor/cli declares engines.node >= 22. There's no .npmrc, so `npm ci` on
+          # 20 only warns — but it's a tripwire, and 24 matches the dev box.
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The native bundle shares the source tree but not the plugin pipeline. Building it
+      # here catches a broken `--mode native` config in seconds instead of at APK time on
+      # a workstation. Writes dist-native/, which the rsync below doesn't touch.
+      - run: npm run build:native
       - uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.SSH_DEPLOY_KEY }}
@@ -29,6 +35,13 @@ jobs:
           REL="releases/$(date +%Y-%m-%dT%H%M%S)"
           rsync -az --delete -e "ssh -o StrictHostKeyChecking=accept-new" \
             dist/ "$WEB_HOST:/srv/cribbage/$REL/"
+          # The APK is built and uploaded from a workstation (CI has no signing key) and
+          # lives in a persistent downloads/ dir. Each release is a fresh rsync --delete
+          # target, so copy those in before the flip or /cribbage.apk 404s until the next
+          # manual publish. See scripts/publish-apk.sh.
+          ssh -o StrictHostKeyChecking=accept-new "$WEB_HOST" \
+            "mkdir -p /srv/cribbage/downloads && \
+             cp -a /srv/cribbage/downloads/. /srv/cribbage/$REL/ 2>/dev/null || true"
           ssh -o StrictHostKeyChecking=accept-new "$WEB_HOST" \
             "ln -sfn /srv/cribbage/$REL /srv/cribbage/current && \
              ls -1dt /srv/cribbage/releases/*/ | tail -n +4 | xargs -r rm -rf"
