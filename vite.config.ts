@@ -62,23 +62,11 @@ export default defineConfig(({ mode }) => {
                 ],
               },
               workbox: {
+                // The woff2 glob now precaches the bundled fonts, so the web PWA is
+                // properly offline for type too. (The old runtimeCaching rules for
+                // fonts.googleapis.com / fonts.gstatic.com are gone with them: they
+                // only warmed on a first *online* visit.)
                 globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
-                runtimeCaching: [
-                  {
-                    urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-                    handler: 'StaleWhileRevalidate',
-                    options: { cacheName: 'google-fonts-stylesheets' },
-                  },
-                  {
-                    urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-                    handler: 'CacheFirst',
-                    options: {
-                      cacheName: 'google-fonts-webfonts',
-                      expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-                      cacheableResponse: { statuses: [0, 200] },
-                    },
-                  },
-                ],
               },
             }),
           ]),

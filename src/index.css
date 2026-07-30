@@ -33,9 +33,12 @@
   --result-title: #2f6d3a;
   --result-body: #4a7a4f;
 
-  /* Type */
-  --ui: 'Space Grotesk', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Type. The bundled @fontsource-variable packages register the families with a
+     'Variable' suffix, so that name must come first or the self-hosted fonts load
+     and are never used — everything would silently fall back to system-ui. The
+     unsuffixed names stay as a fallback for a locally-installed copy. */
+  --ui: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
 
   /* Shadows (warm-tinted) */
   --shadow-card: 0 1px 2px rgba(40, 20, 0, 0.04), 0 14px 30px -24px rgba(40, 20, 0, 0.22);

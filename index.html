@@ -13,12 +13,10 @@
       name="description"
       content="A manual cribbage scoring counter — peg points by hand on a classic board."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts are bundled, not fetched — see src/main.tsx. Nothing here may add a
+         network dependency: the app must render correctly offline on first launch.
+         `viewport-fit=cover` above is load-bearing on Android: Capacitor's SystemBars
+         plugin only forwards real system-bar insets to the WebView when it's present. -->
     <title>Cribbage</title>
   </head>
   <body>
