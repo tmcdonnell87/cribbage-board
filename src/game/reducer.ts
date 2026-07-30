@@ -7,12 +7,16 @@ import {
   PLAYER_COLORS,
   defaultPlayerName,
   FINISH_HEADROOM,
+  TAP_MERGE_MS,
 } from '../types';
 
 export type Action =
   | { type: 'NEW_GAME'; target: Target; count: number; winMode: WinMode; names: string[] }
   | { type: 'SET_ACTIVE'; pi: number }
-  | { type: 'ADD_TO'; pi: number; amount: number }
+  // `at` is a Date.now() stamp supplied by the dispatcher, not read inside the
+  // reducer — that keeps gameReducer pure while letting it decide tap merging.
+  // Required rather than optional so every call site has to be explicit.
+  | { type: 'ADD_TO'; pi: number; amount: number; at: number }
   | { type: 'UNDO' }
   | { type: 'END_HAND' }
   | { type: 'PLAY_ON' }
@@ -47,7 +51,7 @@ function newGame(target: Target, count: number, winMode: WinMode, names: string[
     score: 0,
     prev: 0,
   }));
-  return { target, winMode, players, active: 0, history: [], decided: null };
+  return { target, winMode, players, active: 0, history: [], decided: null, chain: null };
 }
 
 /**
@@ -90,7 +94,10 @@ export function gameReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'SET_ACTIVE': {
       if (action.pi < 0 || action.pi >= game.players.length) return state;
-      return { ...state, game: { ...game, active: action.pi } };
+      // Reaching for the player selector ends the open tap run. Not redundant with
+      // the pi check in ADD_TO: without this, pegging Alice +5, tapping Bob's pill,
+      // tapping Alice's pill and pegging +1 all inside the window would still merge.
+      return { ...state, game: { ...game, active: action.pi, chain: null } };
     }
 
     case 'ADD_TO': {
@@ -101,20 +108,51 @@ export function gameReducer(state: AppState, action: Action): AppState {
       const players = game.players.map((p) => ({ ...p }));
       const p = players[action.pi];
       if (!p) return state;
-      const snap = { pi: action.pi, score: p.score, prev: p.prev };
+
       const ceiling = game.winMode === 'finish' ? game.target + FINISH_HEADROOM : game.target;
-      p.prev = p.score;
-      p.score = clamp(p.score + action.amount, 0, ceiling);
+      const next = clamp(p.score + action.amount, 0, ceiling);
+      // Pinned at the ceiling: applying nothing shouldn't record an undo step that
+      // restores nothing, or extend the open run.
+      if (next === p.score) return state;
+
+      // Taps in rapid succession on the same player are ONE pegging event: they share
+      // a history entry (so a single Undo takes the whole run back) and `prev` stays
+      // where the run began, so "+5 then +1" reads on the board as one +6. The score
+      // itself is applied immediately on every tap either way — nothing is deferred,
+      // and a merged run and two separate adds produce the identical score.
+      const chain = game.chain;
+      const last = game.history[game.history.length - 1];
+      const merge =
+        chain != null &&
+        chain.pi === action.pi &&
+        // A backwards clock jump must not force a merge.
+        action.at >= chain.at &&
+        action.at - chain.at < TAP_MERGE_MS &&
+        last !== undefined &&
+        last.pi === action.pi;
+
+      let history = game.history;
+      if (!merge) {
+        history = [...game.history, { pi: action.pi, score: p.score, prev: p.prev }];
+        p.prev = p.score; // a new run: the trailing peg marks where it started
+      }
+      p.score = next;
 
       // First-across: the first player to reach the target wins immediately and locks in.
-      let decided = game.decided;
-      if (game.winMode === 'first' && p.score >= game.target) {
-        decided = { idx: action.pi, max: p.score, tie: false };
-      }
+      // Testing this rather than the resulting `decided` matters: in finish mode
+      // `decided` can already be set while pegging legitimately continues (End hand
+      // pressed, then someone pegs before Play on), and those taps should still merge.
+      const won = game.winMode === 'first' && p.score >= game.target;
 
       return {
         ...state,
-        game: { ...game, players, history: [...game.history, snap], decided },
+        game: {
+          ...game,
+          players,
+          history,
+          decided: won ? { idx: action.pi, max: p.score, tie: false } : game.decided,
+          chain: won ? null : { pi: action.pi, at: action.at },
+        },
       };
     }
 
@@ -125,16 +163,21 @@ export function gameReducer(state: AppState, action: Action): AppState {
       const players = game.players.map((p) => ({ ...p }));
       players[snap.pi].score = snap.score;
       players[snap.pi].prev = snap.prev;
-      // Undoing a peg can un-win the game.
-      return { ...state, game: { ...game, players, history, decided: null } };
+      // Undoing a peg can un-win the game. It also closes any open tap run: the entry
+      // that run was accumulating into has just been popped, so the next tap must
+      // start a fresh one rather than merge into nothing.
+      return { ...state, game: { ...game, players, history, decided: null, chain: null } };
     }
 
     case 'END_HAND': {
-      return { ...state, game: { ...game, decided: computeDecided(game.players) } };
+      return {
+        ...state,
+        game: { ...game, decided: computeDecided(game.players), chain: null },
+      };
     }
 
     case 'PLAY_ON': {
-      return { ...state, game: { ...game, decided: null } };
+      return { ...state, game: { ...game, decided: null, chain: null } };
     }
 
     default:

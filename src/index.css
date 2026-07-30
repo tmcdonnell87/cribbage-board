@@ -403,6 +403,8 @@ body:has(.app-desktop) {
    receded into the background and looked like a hole in the grid.
    No red: undo here is corrective, not destructive. */
 .chip-undo {
+  position: relative; /* anchors .undo-timer */
+  overflow: hidden; /* clips it to the rounded corners */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -450,6 +452,44 @@ body:has(.app-desktop) {
    more once rapid taps merge into one move. */
 .chip:active {
   background: #fbf6ec;
+}
+
+/* While a rapid-tap run is still open, the undo control picks up gold and a rule
+   draining along its bottom edge. The amount above it already reads the run's total
+   and deliberately does NOT revert when the window closes — the run is sealed, not
+   undone, and Undo really will still take all of it back. */
+.chip-undo.is-chaining {
+  border-color: var(--gold);
+}
+
+.undo-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--gold);
+  transform-origin: left center;
+  /* Duration is set inline from TAP_MERGE_MS so there is one source of truth. */
+  animation-name: undo-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes undo-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-timer {
+    animation: none;
+    opacity: 0.45;
+  }
 }
 
 /* Custom (+X) chip: double-width, accented to read as "open the picker". */

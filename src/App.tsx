@@ -53,7 +53,11 @@ export default function App() {
       <ControlDock
         game={game}
         onSelect={(pi) => dispatch({ type: 'SET_ACTIVE', pi })}
-        onAdd={(amount) => dispatch({ type: 'ADD_TO', pi: game.active, amount })}
+        // The reducer stays pure, so the timestamp that decides whether this tap
+        // merges into the previous one is stamped here, at dispatch.
+        onAdd={(amount) =>
+          dispatch({ type: 'ADD_TO', pi: game.active, amount, at: Date.now() })
+        }
         onUndo={() => dispatch({ type: 'UNDO' })}
       />
     </div>

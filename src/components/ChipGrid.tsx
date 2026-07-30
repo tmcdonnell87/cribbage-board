@@ -1,15 +1,19 @@
 import { useState } from 'react';
-import { CHIP_AMOUNTS, Game } from '../types';
+import { CHIP_AMOUNTS, Game, TAP_MERGE_MS } from '../types';
 import { pendingUndo } from '../game/reducer';
 import CustomChipModal from './CustomChipModal';
 
 interface ChipGridProps {
   game: Game;
+  /** A rapid-tap run is still open — the next tap would join it. */
+  chainOpen: boolean;
+  /** Timestamp of the run's latest tap; keys the countdown so each tap restarts it. */
+  chainAt: number | null;
   onAdd: (amount: number) => void;
   onUndo: () => void;
 }
 
-export default function ChipGrid({ game, onAdd, onUndo }: ChipGridProps) {
+export default function ChipGrid({ game, chainOpen, chainAt, onAdd, onUndo }: ChipGridProps) {
   const [showCustom, setShowCustom] = useState(false);
 
   const activeName = game.players[game.active]?.name ?? '';
@@ -45,7 +49,7 @@ export default function ChipGrid({ game, onAdd, onUndo }: ChipGridProps) {
         </button>
         <button
           type="button"
-          className="chip chip-undo"
+          className={`chip chip-undo${chainOpen ? ' is-chaining' : ''}`}
           onClick={onUndo}
           disabled={!pending}
           aria-label={undoAria}
@@ -56,6 +60,16 @@ export default function ChipGrid({ game, onAdd, onUndo }: ChipGridProps) {
           <span className="undo-amt" style={owner ? { color: owner.color } : undefined}>
             {pending && pending.amount > 0 ? `−${pending.amount}` : '—'}
           </span>
+          {/* The merge window draining. Keyed on the last tap so each tap restarts the
+              animation; hiding is driven by the timer, not animationend, because
+              prefers-reduced-motion disables the animation and the event never fires. */}
+          {chainOpen && (
+            <span
+              className="undo-timer"
+              key={chainAt}
+              style={{ animationDuration: `${TAP_MERGE_MS}ms` }}
+            />
+          )}
         </button>
       </div>
 
