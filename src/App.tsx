@@ -2,6 +2,7 @@ import { useEffect, useReducer } from 'react';
 import { gameReducer, initialState } from './game/reducer';
 import { load, save } from './game/storage';
 import { useMediaQuery } from './hooks/useMediaQuery';
+import { useKeepAwake } from './hooks/useKeepAwake';
 import { Layout } from './types';
 import SetupScreen from './components/SetupScreen';
 import Header from './components/Header';
@@ -19,6 +20,11 @@ export default function App() {
 
   const isWide = useMediaQuery('(min-width: 760px)');
   const layout: Layout = isWide ? 'desktop' : 'mobile';
+
+  // A hand is minutes of dealing and counting with no taps — don't let the screen dim
+  // mid-game. The condition mirrors the early return below, so "awake" means exactly
+  // "the counter is on screen"; it must stay above that return (Rules of Hooks).
+  useKeepAwake(state.phase === 'playing' && state.game !== null);
 
   if (state.phase === 'setup' || !state.game) {
     return (
