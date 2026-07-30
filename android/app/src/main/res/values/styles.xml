@@ -9,14 +9,34 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
+    <!-- The theme the activity runs under for the whole session. -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Capacitor's SystemBars plugin paints the decor view with windowBackground,
+             and under Android 15+ forced edge-to-edge that is what shows through the
+             transparent bars. Match the bg-app token so they read cream. -->
+        <item name="android:windowBackground">@color/cribbageBg</item>
+        <!-- No-ops on Android 15+ (targetSdk 35+ ignores them) but correct on API
+             24-34, where the WebView is not edge-to-edge and an unset bar colour falls
+             back to the DayNight default dark grey. -->
+        <item name="android:statusBarColor">@color/cribbageBg</item>
+        <item name="android:navigationBarColor">@color/cribbageBg</item>
+        <!-- Cream bars, so their icons must be dark. -->
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
-
+    <!-- Cold-start window. Pre-Android-12 uses android:background; 12+ uses the
+         windowSplashScreen* attributes. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/cribbageBg</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:windowBackground">@color/cribbageBg</item>
+        <item name="android:statusBarColor">@color/cribbageBg</item>
+        <item name="android:navigationBarColor">@color/cribbageBg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

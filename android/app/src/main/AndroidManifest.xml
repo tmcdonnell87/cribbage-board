@@ -1,27 +1,36 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" ?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
+    <!-- enableOnBackInvokedCallback="false": targetSdk 36 enables predictive back by
+         default, which bypasses the OnBackPressedDispatcher path @capacitor/app uses to
+         deliver the JS `backButton` event — so the +X sheet's back handler would never
+         fire and back would background the app mid-modal instead. Costs the
+         predictive-back animation, which this app has no use for. -->
     <application
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
-
+        <!-- Portrait-locked: the vertical serpentine is the primary board treatment, and
+             a landscape phone crosses the 760px breakpoint into the wide layout, where
+             the horizontal board (aspect ~1.96) collapses to a sliver. Note Android 16
+             ignores screenOrientation on displays >= 600dp, so this is a phone-only
+             lock — tablets and unfolded foldables do rotate into the wide layout, which
+             is why .app-desktop has to respect the safe-area insets. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:screenOrientation="portrait"
             android:exported="true">
-
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
         </activity>
 
         <provider
@@ -29,9 +38,7 @@
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths"></meta-data>
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
     </application>
 
