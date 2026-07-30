@@ -396,17 +396,60 @@ body:has(.app-desktop) {
   color: #3a342c;
 }
 
+/* Undo is the one subtractive control in the dock, so it deliberately doesn't read
+   as a chip: outlined in warm grey on white (chips are borderless-cream on white),
+   UI type rather than mono, and it names both the action and the amount it will take
+   back. It used to be a bare ↩ on a #f4ede0 fill — the same value as --bg-app — so it
+   receded into the background and looked like a hole in the grid.
+   No red: undo here is corrective, not destructive. */
 .chip-undo {
-  font-family: var(--ui);
-  font-size: 18px;
-  background: #f4ede0;
-  border: 1px solid var(--border);
-  color: #8a7f70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0 2px;
+  background: var(--panel);
+  border: 1px solid var(--muted-3);
+  transition: border-color 0.18s ease;
 }
 
+.undo-label {
+  font-family: var(--ui);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.undo-amt {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nothing to undo: drop the fill *and* the outline so the control visibly recedes,
+   rather than only greying its text. */
 .chip-undo:disabled {
+  background: transparent;
+  border-color: var(--border);
+}
+
+.chip-undo:disabled .undo-label {
+  color: var(--faint);
+}
+
+.chip-undo:disabled .undo-amt {
   color: var(--faint-2);
-  opacity: 0.55;
+}
+
+/* The dock has no press feedback beyond the global translateY(1px); that matters
+   more once rapid taps merge into one move. */
+.chip:active {
+  background: #fbf6ec;
 }
 
 /* Custom (+X) chip: double-width, accented to read as "open the picker". */
@@ -634,6 +677,15 @@ body:has(.app-desktop) {
 .app-desktop .chip-section {
   flex: 1;
   min-width: 0;
+}
+
+/* Desktop chips are roughly twice as wide; give the undo label room to breathe. */
+.app-desktop .undo-label {
+  font-size: 11px;
+}
+
+.app-desktop .undo-amt {
+  font-size: 17px;
 }
 
 /* ===================== Setup screen ===================== */

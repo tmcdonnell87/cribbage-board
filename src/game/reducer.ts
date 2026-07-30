@@ -50,6 +50,27 @@ function newGame(target: Target, count: number, winMode: WinMode, names: string[
   return { target, winMode, players, active: 0, history: [], decided: null };
 }
 
+/**
+ * What the next Undo will remove: whose peg moves back, and by how much.
+ *
+ * Kept next to the UNDO case so the label and the action can't drift apart.
+ * `history` is append-only and UNDO pops the top, so the top snapshot is by
+ * construction the most recent change to that player and nothing has touched them
+ * since — which makes the diff against their current score exact, for a single add
+ * and for a partly-clamped one alike.
+ */
+export function pendingUndo(
+  game: Game,
+): { pi: number; name: string; amount: number } | null {
+  // tsc types this as Snapshot (noUncheckedIndexedAccess is off) but it really is
+  // undefined on an empty stack, so the guard is load-bearing, not defensive.
+  const snap = game.history[game.history.length - 1];
+  if (!snap) return null;
+  const p = game.players[snap.pi];
+  if (!p) return null;
+  return { pi: snap.pi, name: p.name, amount: p.score - snap.score };
+}
+
 export function gameReducer(state: AppState, action: Action): AppState {
   if (action.type === 'NEW_GAME') {
     const { target, count, winMode, names } = action;

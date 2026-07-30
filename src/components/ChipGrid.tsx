@@ -1,16 +1,27 @@
 import { useState } from 'react';
-import { CHIP_AMOUNTS } from '../types';
+import { CHIP_AMOUNTS, Game } from '../types';
+import { pendingUndo } from '../game/reducer';
 import CustomChipModal from './CustomChipModal';
 
 interface ChipGridProps {
-  activeName: string;
-  canUndo: boolean;
+  game: Game;
   onAdd: (amount: number) => void;
   onUndo: () => void;
 }
 
-export default function ChipGrid({ activeName, canUndo, onAdd, onUndo }: ChipGridProps) {
+export default function ChipGrid({ game, onAdd, onUndo }: ChipGridProps) {
   const [showCustom, setShowCustom] = useState(false);
+
+  const activeName = game.players[game.active]?.name ?? '';
+
+  // Undo names what it will take back. The amount is tinted in the owning player's
+  // colour, which says *whose* points go away without needing room for a name in a
+  // ~70px cell; the full sentence lives in aria-label.
+  const pending = pendingUndo(game);
+  const owner = pending ? game.players[pending.pi] : undefined;
+  const undoAria = !pending
+    ? 'Undo — nothing to undo yet'
+    : `Undo ${pending.amount} point${pending.amount === 1 ? '' : 's'} for ${pending.name}`;
 
   return (
     <div className="chip-section">
@@ -19,12 +30,7 @@ export default function ChipGrid({ activeName, canUndo, onAdd, onUndo }: ChipGri
       </div>
       <div className="chip-grid">
         {CHIP_AMOUNTS.map((amt) => (
-          <button
-            type="button"
-            key={amt}
-            className="chip"
-            onClick={() => onAdd(amt)}
-          >
+          <button type="button" key={amt} className="chip" onClick={() => onAdd(amt)}>
             +{amt}
           </button>
         ))}
@@ -41,10 +47,15 @@ export default function ChipGrid({ activeName, canUndo, onAdd, onUndo }: ChipGri
           type="button"
           className="chip chip-undo"
           onClick={onUndo}
-          disabled={!canUndo}
-          aria-label="Undo last point"
+          disabled={!pending}
+          aria-label={undoAria}
         >
-          ↩
+          <span className="undo-label">
+            <span aria-hidden="true">↩</span> Undo
+          </span>
+          <span className="undo-amt" style={owner ? { color: owner.color } : undefined}>
+            {pending && pending.amount > 0 ? `−${pending.amount}` : '—'}
+          </span>
         </button>
       </div>
 
