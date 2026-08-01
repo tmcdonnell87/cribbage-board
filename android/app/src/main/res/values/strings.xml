@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cribbage</string>
+    <string name="title_activity_main">Cribbage</string>
+    <string name="package_name">com.terryandemily.cribbage</string>
+    <string name="custom_url_scheme">com.terryandemily.cribbage</string>
+</resources>

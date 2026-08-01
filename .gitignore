@@ -7,6 +7,19 @@ node_modules/
 dist/
 dev-dist/
 
+# Native web bundle (npm run build:native) — packaged into the APK by `cap sync`
+dist-native/
+
+# Android: Capacitor generates android/.gitignore for .gradle/, build/,
+# local.properties and the copied assets/public. These are what it misses.
+android/.kotlin/
+*.apk
+*.aab
+
+# Signing keys must never be committed (the real one lives in ~/.secrets/)
+*.keystore
+*.jks
+
 # Logs & editor
 *.log
 .DS_Store

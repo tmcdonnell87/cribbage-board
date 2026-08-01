@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 27+ additions. NOTE: a qualified resource REPLACES a style wholesale rather
+     than merging with the unqualified one, so every item from values/styles.xml has to
+     be repeated here — dropping one silently loses it on API 27+ devices, which is
+     every device that matters. -->
+<resources>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/cribbageBg</item>
+        <item name="android:statusBarColor">@color/cribbageBg</item>
+        <item name="android:navigationBarColor">@color/cribbageBg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- Cream nav bar, so its icons must be dark too. API 27+. -->
+        <item name="android:windowLightNavigationBar">true</item>
+        <!-- Draw into the notch rather than being letterboxed by a black bar; the
+             cutout then arrives as a safe-area inset, which the sa-top/right/bottom/left
+             tokens in src/index.css already pad around. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/cribbageBg</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:windowBackground">@color/cribbageBg</item>
+        <item name="android:statusBarColor">@color/cribbageBg</item>
+        <item name="android:navigationBarColor">@color/cribbageBg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

@@ -33,9 +33,23 @@
   --result-title: #2f6d3a;
   --result-body: #4a7a4f;
 
-  /* Type */
-  --ui: 'Space Grotesk', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Type. The bundled @fontsource-variable packages register the families with a
+     'Variable' suffix, so that name must come first or the self-hosted fonts load
+     and are never used — everything would silently fall back to system-ui. The
+     unsuffixed names stay as a fallback for a locally-installed copy. */
+  --ui: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Safe-area insets, from whichever source actually reports them. Browsers and
+     Android WebView >= 140 answer through env(); older WebViews return 0 for env()
+     under Android 15+ forced edge-to-edge, and Capacitor's SystemBars plugin injects
+     --safe-area-inset-* onto <html> instead (insetsHandling: 'css'). max() takes
+     whichever is real, so one stylesheet is correct on the web and in both WebView
+     generations. Nothing below should use env() directly. */
+  --sa-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sa-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --sa-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --sa-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
 
   /* Shadows (warm-tinted) */
   --shadow-card: 0 1px 2px rgba(40, 20, 0, 0.04), 0 14px 30px -24px rgba(40, 20, 0, 0.22);
@@ -54,16 +68,38 @@ body,
   height: 100%;
 }
 
+html {
+  /* Nothing in this app scrolls, so the overscroll glow / pull-to-refresh rubber
+     band is pure noise in a native WebView. */
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   font-family: var(--ui);
   color: var(--ink);
   background: var(--bg-app);
   -webkit-font-smoothing: antialiased;
+  /* Native feel: no blue flash on every chip tap, no long-press copy/share sheet,
+     no accidental text selection when tapping quickly. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ...but the player-name fields on the setup screen must stay selectable. */
+input {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 button {
   font-family: var(--ui);
+  /* Not cosmetic: index.html permits pinch-zoom, so Chromium keeps double-tap-to-zoom
+     active and delays every click by ~300ms. That delay is long enough to break the
+     rapid-tap merge window, and it makes the whole dock feel laggy. */
+  touch-action: manipulation;
 }
 
 button:active {
@@ -90,14 +126,19 @@ button:disabled {
   gap: 8px;
   color: var(--ink);
   box-sizing: border-box;
-  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 12px)
-    calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 12px);
+  padding: calc(var(--sa-top) + 14px) calc(var(--sa-right) + 12px)
+    calc(var(--sa-bottom) + 14px) calc(var(--sa-left) + 12px);
 }
 
 .app-desktop {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 22px 24px;
+  /* Same 22/24 as before on the web, where the insets are 0. But the wide layout
+     also renders natively: Android 16 ignores screenOrientation on displays >= 600dp,
+     so tablets and unfolded foldables rotate into this layout and it has to clear the
+     system bars — the flat padding this replaces put the header under the status bar. */
+  padding: calc(var(--sa-top) + 22px) calc(var(--sa-right) + 24px)
+    calc(var(--sa-bottom) + 22px) calc(var(--sa-left) + 24px);
   gap: 12px;
 }
 
@@ -355,17 +396,100 @@ body:has(.app-desktop) {
   color: #3a342c;
 }
 
+/* Undo is the one subtractive control in the dock, so it deliberately doesn't read
+   as a chip: outlined in warm grey on white (chips are borderless-cream on white),
+   UI type rather than mono, and it names both the action and the amount it will take
+   back. It used to be a bare ↩ on a #f4ede0 fill — the same value as --bg-app — so it
+   receded into the background and looked like a hole in the grid.
+   No red: undo here is corrective, not destructive. */
 .chip-undo {
-  font-family: var(--ui);
-  font-size: 18px;
-  background: #f4ede0;
-  border: 1px solid var(--border);
-  color: #8a7f70;
+  position: relative; /* anchors .undo-timer */
+  overflow: hidden; /* clips it to the rounded corners */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0 2px;
+  background: var(--panel);
+  border: 1px solid var(--muted-3);
+  transition: border-color 0.18s ease;
 }
 
+.undo-label {
+  font-family: var(--ui);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.undo-amt {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nothing to undo: drop the fill *and* the outline so the control visibly recedes,
+   rather than only greying its text. */
 .chip-undo:disabled {
+  background: transparent;
+  border-color: var(--border);
+}
+
+.chip-undo:disabled .undo-label {
+  color: var(--faint);
+}
+
+.chip-undo:disabled .undo-amt {
   color: var(--faint-2);
-  opacity: 0.55;
+}
+
+/* The dock has no press feedback beyond the global translateY(1px); that matters
+   more once rapid taps merge into one move. */
+.chip:active {
+  background: #fbf6ec;
+}
+
+/* While a rapid-tap run is still open, the undo control picks up gold and a rule
+   draining along its bottom edge. The amount above it already reads the run's total
+   and deliberately does NOT revert when the window closes — the run is sealed, not
+   undone, and Undo really will still take all of it back. */
+.chip-undo.is-chaining {
+  border-color: var(--gold);
+}
+
+.undo-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--gold);
+  transform-origin: left center;
+  /* Duration is set inline from TAP_MERGE_MS so there is one source of truth. */
+  animation-name: undo-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes undo-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-timer {
+    animation: none;
+    opacity: 0.45;
+  }
 }
 
 /* Custom (+X) chip: double-width, accented to read as "open the picker". */
@@ -387,7 +511,7 @@ body:has(.app-desktop) {
   align-items: flex-end;
   justify-content: center;
   padding: 16px;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+  padding-bottom: calc(var(--sa-bottom) + 16px);
   background: rgba(40, 28, 16, 0.42);
   backdrop-filter: blur(2px);
   animation: modal-fade 0.14s ease-out;
@@ -399,7 +523,7 @@ body:has(.app-desktop) {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 18px;
-  padding: 18px 18px calc(env(safe-area-inset-bottom) + 18px);
+  padding: 18px 18px calc(var(--sa-bottom) + 18px);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -595,13 +719,22 @@ body:has(.app-desktop) {
   min-width: 0;
 }
 
+/* Desktop chips are roughly twice as wide; give the undo label room to breathe. */
+.app-desktop .undo-label {
+  font-size: 11px;
+}
+
+.app-desktop .undo-amt {
+  font-size: 17px;
+}
+
 /* ===================== Setup screen ===================== */
 .setup-wrap {
   min-height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  padding: calc(var(--sa-top) + 24px) 16px calc(var(--sa-bottom) + 24px);
 }
 
 .setup-card {

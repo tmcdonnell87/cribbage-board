@@ -16,6 +16,19 @@ export interface Snapshot {
   prev: number;
 }
 
+/**
+ * An open run of rapid taps being merged into a single pegging event.
+ *
+ * Anchored on the MOST RECENT tap, so the window rolls: keep tapping and the run
+ * keeps growing, pause and it closes itself. That matches how a hand is counted
+ * aloud ("fifteen two, fifteen four, and a pair is six") — one score that easily
+ * takes longer than the window from first tap to last.
+ */
+export interface TapChain {
+  pi: number; // player the run belongs to
+  at: number; // Date.now() of the most recent tap in the run
+}
+
 export interface Decided {
   idx: number;
   max: number;
@@ -27,8 +40,9 @@ export interface Game {
   winMode: WinMode;
   players: Player[]; // 2 or 3
   active: number; // index of selected player
-  history: Snapshot[]; // undo stack (snapshot before each add)
+  history: Snapshot[]; // undo stack (one snapshot per pegging event)
   decided: Decided | null; // set by End hand / first-across win
+  chain: TapChain | null; // open rapid-tap run being merged, or null
 }
 
 /** The choices made on the setup screen, remembered across new games. */
@@ -62,3 +76,11 @@ export const CUSTOM_ADDERS = [5, 10] as const;
 
 /** Headroom past the target while finishing a hand (prototype = 60). */
 export const FINISH_HEADROOM = 60;
+
+/**
+ * Taps this close together (ms) count as one pegging event: "+5 then +1" is a single
+ * +6 with a single Undo, and the trailing peg sits 6 holes back rather than 1.
+ * A product rule, not a tuning knob — the same value gates the reducer's merge and
+ * how long the dock shows the run as open.
+ */
+export const TAP_MERGE_MS = 1500;

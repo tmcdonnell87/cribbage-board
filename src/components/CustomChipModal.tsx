@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CUSTOM_QUICK, CUSTOM_ADDERS } from '../types';
+import { useBackHandler } from '../hooks/useBackHandler';
 
 interface CustomChipModalProps {
   playerName: string;
@@ -25,6 +26,10 @@ export default function CustomChipModal({ playerName, onConfirm, onClose }: Cust
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [x, onClose, onConfirm]);
+
+  // Android's hardware back is this sheet's Escape — it should dismiss the modal,
+  // not background the app.
+  useBackHandler(onClose);
 
   return (
     <div

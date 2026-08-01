@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors the design tokens in src/index.css. cribbageBg is the bg-app token: it
+         paints the launch window and the decor view behind the (transparent, on
+         Android 15+) system bars, so they read cream instead of device grey. -->
+    <color name="cribbageBg">#f4ede0</color>
+    <color name="cribbageWood">#6f4b30</color>
+
+    <!-- Referenced by AppTheme in styles.xml. The generated template references these
+         without defining them anywhere, so they have to exist here. -->
+    <color name="colorPrimary">#6f4b30</color>
+    <color name="colorPrimaryDark">#5a3c26</color>
+    <color name="colorAccent">#d6a43a</color>
+</resources>
